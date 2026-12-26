@@ -1,23 +1,27 @@
 export default function AdminHeader() {
   return (
-    <header className="border-b border-white/10 bg-steel text-white">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
-        <a
-          className="flex items-center gap-3"
-          href="/"
-          aria-label="AirVault Admin home"
-        >
-          <span className="brand-mark" aria-hidden="true">
-            A
-          </span>
-          <span className="text-sm font-bold uppercase tracking-[0.12em]">
-            AirVault <span className="font-normal text-white/55">/ Admin</span>
-          </span>
+    <header>
+      <div className="bar">
+        <a href="/" aria-label="AirVault admin home">
+          <svg
+            aria-hidden="true"
+            viewBox="-100 -100 200 200"
+            width="32"
+            height="32"
+            fill="currentColor"
+          >
+            {[0, 120, 240].map((angle) => (
+              <path
+                key={angle}
+                transform={`rotate(${angle})`}
+                d="M2 -14C-24 -60 1 -110 56 -88Q88 -76 91 -45Q41 -52 14 0Z"
+              />
+            ))}
+            <circle r="12" />
+          </svg>
+          AirVault
         </a>
-        <div className="flex items-center gap-2 text-xs text-white/65">
-          <span className="h-2 w-2 rounded-full bg-safety" aria-hidden="true" />
-          <span>LOCAL CONSOLE</span>
-        </div>
+        <span>Admin console</span>
       </div>
     </header>
   );

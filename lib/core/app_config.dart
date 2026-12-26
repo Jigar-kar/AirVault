@@ -17,5 +17,5 @@ class AppConfig {
     return 'http://localhost:5174';
   }
 
-  static const authTokenKey = 'auth_token';
+  static const healthPath = '/api/v1/health';
 }

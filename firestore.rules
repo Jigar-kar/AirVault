@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      allow get: if owner();
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'registeredAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.matches('.*[^\\s].*')
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'customer'
+        && request.resource.data.status == 'active'
+        && request.resource.data.registeredAt == request.time;
+      // Role and status changes require a trusted administrator.
+      allow list, update, delete: if false;
+    }
+  }
+}

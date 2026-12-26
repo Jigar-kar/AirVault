@@ -13,7 +13,7 @@ function localHealthApi() {
 
         response.setHeader("Access-Control-Allow-Origin", "*");
         response.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-        response.setHeader("Access-Control-Allow-Headers", "Accept, Content-Type");
+        response.setHeader("Access-Control-Allow-Headers", "Accept, Content-Type, Authorization");
         response.setHeader("Content-Type", "application/json; charset=utf-8");
 
         if (request.method === "OPTIONS") {
