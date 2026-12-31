@@ -20,7 +20,7 @@ class AuthService {
     final role = UserRole.values.firstWhere((value) => value.name == data['role'], orElse: () => UserRole.customer);
     final status = data['accountStatus'] == 'disabled' ? AccountStatus.disabled : AccountStatus.active;
     if (status == AccountStatus.disabled) throw const AuthException('This account has been disabled.');
-    final result = AppUser(id: user.uid, name: (data['name'] as String?) ?? user.displayName ?? 'User', email: user.email ?? '', role: role, status: status, registrationDate: (data['registrationDate'] as Timestamp?)?.toDate());
+    final result = AppUser(id: user.uid, name: (data['name'] as String?) ?? user.displayName ?? 'User', email: user.email ?? '', role: role, status: status, registrationDate: (data['registrationDate'] as Timestamp?)?.toDate(), phone: (data['phone'] as String?) ?? '', contactInformation: (data['contactInformation'] as String?) ?? '');
     _currentUser = result;
     await _saveSession(result);
     return result;
@@ -33,12 +33,12 @@ class AuthService {
     final data = HiveService.settings.get('session_user');
     if (data is! Map) return null;
     final role = UserRole.values.firstWhere((value) => value.name == data['role'], orElse: () => UserRole.customer);
-    _currentUser = AppUser(id: data['id'] as String, name: data['name'] as String, email: data['email'] as String, role: role);
+    _currentUser = AppUser(id: data['id'] as String, name: data['name'] as String, email: data['email'] as String, role: role, phone: (data['phone'] as String?) ?? '', contactInformation: (data['contactInformation'] as String?) ?? '');
     return _currentUser;
   }
 
   Future<void> _saveSession(AppUser user) async {
-    await HiveService.settings.put('session_user', {'id': user.id, 'name': user.name, 'email': user.email, 'role': user.role.name});
+    await HiveService.settings.put('session_user', {'id': user.id, 'name': user.name, 'email': user.email, 'role': user.role.name, 'phone': user.phone, 'contactInformation': user.contactInformation});
   }
 
   Future<AppUser> signIn(String email, String password) async {
@@ -117,6 +117,27 @@ class AuthService {
     if (firebaseReady) await FirebaseAuth.instance.signOut();
     _currentUser = null;
     await HiveService.settings.delete('session_user');
+  }
+
+  Future<void> onboardWarehouseStaff(String email) async {
+    if (!firebaseReady) throw const AuthException('Staff onboarding requires Firebase.');
+    final query = await FirebaseFirestore.instance.collection('users').where('email', isEqualTo: email.trim().toLowerCase()).limit(1).get();
+    if (query.docs.isEmpty) throw const AuthException('No existing authenticated account was found for this email.');
+    final account = query.docs.first.data();
+    if (account['email'] == 'admin@airvault.demo') throw const AuthException('The initial admin account is protected.');
+    await query.docs.first.reference.update({'role': UserRole.warehouseStaff.name, 'accountStatus': AccountStatus.active.name});
+  }
+
+  Future<void> updateProfile({required String name, required String phone, required String contactInformation}) async {
+    if (_currentUser == null) throw const AuthException('Your session has expired. Please log in again.');
+    if (name.trim().isEmpty) throw const AuthException('Name is required.');
+    if (firebaseReady) {
+      try {
+        await FirebaseFirestore.instance.collection('users').doc(_currentUser!.id).update({'name': name.trim(), 'phone': phone.trim(), 'contactInformation': contactInformation.trim()});
+      } on FirebaseException catch (error) { throw AuthException(error.message ?? 'Unable to update profile.'); }
+    }
+    _currentUser = AppUser(id: _currentUser!.id, name: name.trim(), email: _currentUser!.email, role: _currentUser!.role, status: _currentUser!.status, registrationDate: _currentUser!.registrationDate, phone: phone.trim(), contactInformation: contactInformation.trim());
+    await _saveSession(_currentUser!);
   }
 
   String _firebaseMessage(FirebaseAuthException error) => switch (error.code) {

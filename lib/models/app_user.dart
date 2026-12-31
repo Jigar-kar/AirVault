@@ -10,6 +10,8 @@ class AppUser {
     required this.role,
     this.status = AccountStatus.active,
     this.registrationDate,
+    this.phone = '',
+    this.contactInformation = '',
   });
 
   final String id;
@@ -18,4 +20,6 @@ class AppUser {
   final UserRole role;
   final AccountStatus status;
   final DateTime? registrationDate;
+  final String phone;
+  final String contactInformation;
 }

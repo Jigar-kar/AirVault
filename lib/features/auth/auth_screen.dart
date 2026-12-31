@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+
 import '../../services/auth_service.dart';
-import '../../models/app_user.dart';
 import '../dashboard/dashboard_screen.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -40,7 +40,7 @@ class _AuthScreenState extends State<AuthScreen> {
     body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440), child: Card(child: Padding(padding: const EdgeInsets.all(28), child: Form(
         key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Icon(Icons.ac_unit, size: 52), const SizedBox(height: 12),
+          Semantics(label: 'AirVault logo', image: true, child: Icon(Icons.ac_unit, size: 52)), const SizedBox(height: 12),
           Text(_register ? 'Create customer account' : 'Welcome to AirVault', style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 24),
           if (_register) TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Full name', prefixIcon: Icon(Icons.person)), validator: (v) => v == null || v.trim().isEmpty ? 'Name is required' : null),
