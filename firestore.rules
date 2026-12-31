@@ -1,0 +1,70 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function activeUser() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus == 'active';
+    }
+
+    function isSelf(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return activeUser()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus == 'active';
+    }
+
+    function isInitialAdmin() {
+      return resource.data.email == 'admin@airvault.demo';
+    }
+
+    match /users/{userId} {
+      // Users may read only their own private profile. Admins may manage profiles.
+      allow read: if (isSelf(userId) && activeUser()) || isAdmin();
+
+      // Registration may create only the authenticated user's customer profile.
+      allow create: if isSelf(userId)
+        && request.resource.data.role == 'customer'
+        && request.resource.data.accountStatus == 'active'
+        && request.resource.data.email == request.auth.token.email;
+
+      // A user may edit their own name only. Role, email, status and registration
+      // date are immutable for non-admin users.
+      allow update: if isAdmin()
+        && !isInitialAdmin()
+        || (isAdmin() && isInitialAdmin()
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.accountStatus == resource.data.accountStatus)
+        || (isSelf(userId) && activeUser()
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.accountStatus == resource.data.accountStatus
+          && request.resource.data.registrationDate == resource.data.registrationDate);
+
+      allow delete: if isAdmin() && !isInitialAdmin();
+    }
+
+    match /tradeProfiles/{userId} {
+      allow read: if (isSelf(userId) && activeUser()) || isAdmin();
+      allow create, update: if (isSelf(userId) && activeUser()) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /staffProfiles/{staffId} {
+      allow read: if (isSelf(staffId) && activeUser()) || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Default deny: add explicit rules for future collections as features are built.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
